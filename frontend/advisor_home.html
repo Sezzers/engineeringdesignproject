@@ -3,65 +3,102 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Advisor Home</title>
+  <title>Advisor Home - Academic Advising</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header>
-    <h1>Advisor Home</h1>
-    <button id="logout">Log out</button>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 9 12 4 2 9l10 5 10-5Z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/>
+        </svg>
+        Academic Advising
+      </span>
+      <div class="topbar-user">
+        <span class="user-name" id="user-name"></span>
+        <span class="role-chip">Advisor</span>
+        <button id="logout" type="button" class="ghost">Log out</button>
+      </div>
+    </div>
   </header>
-  <main>
-    <section>
-      <h2 id="welcome">Loading...</h2>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="welcome">
+      <div>
+        <h1 id="welcome">Loading...</h1>
+        <p>Review student requests and manage when you are available.</p>
+      </div>
+      <div class="stats" aria-label="Appointment summary">
+        <div class="stat"><strong id="stat-pending">0</strong><span>Pending</span></div>
+        <div class="stat"><strong id="stat-approved">0</strong><span>Approved</span></div>
+        <div class="stat"><strong id="stat-total">0</strong><span>Total</span></div>
+      </div>
     </section>
 
-    <section>
-      <h2>Pending requests</h2>
-      <div id="pending"><span class="muted">Loading...</span></div>
+    <section class="card" aria-labelledby="pending-title">
+      <h2 id="pending-title">Pending requests</h2>
+      <p class="card-sub">Approving a request automatically rejects other requests that overlap with it.</p>
+      <div id="pending" class="request-list"><span class="muted">Loading...</span></div>
       <div id="decision-msg" class="msg" role="alert"></div>
     </section>
 
-    <section>
-      <h2>Weekly availability</h2>
-      <div class="row">
-        <div><label for="weekday">Day</label>
-          <select id="weekday">
-            <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
-            <option value="3">Thursday</option><option value="4">Friday</option>
-            <option value="5">Saturday</option><option value="6">Sunday</option>
-          </select></div>
-        <div><label for="start">Start</label><input id="start" type="time" value="13:00"></div>
-        <div><label for="end">End</label><input id="end" type="time" value="15:00"></div>
-      </div>
-      <div class="row">
-        <div><label for="valid-from">Valid from</label><input id="valid-from" type="date"></div>
-        <div><label for="valid-to">Valid until</label><input id="valid-to" type="date"></div>
-      </div>
-      <div class="row">
-        <div><label for="mode">Meeting type</label>
-          <select id="mode"><option>In person</option><option>Online</option></select></div>
-        <div><label for="location">Location / link</label><input id="location" type="text" placeholder="Building A, room 201"></div>
-      </div>
-      <div id="rule-msg" class="msg" role="alert"></div>
-      <button id="add-rule" type="button">Add availability</button>
-      <h2 style="margin-top:18px">Saved availability</h2>
-      <div id="rules"></div>
-    </section>
+    <div class="grid-2">
+      <section class="card" aria-labelledby="avail-title">
+        <h2 id="avail-title">Weekly availability</h2>
+        <p class="card-sub">Add the weekly hours when students can book you. Slots are 30 minutes.</p>
 
-    <section>
-      <h2>Close a specific date</h2>
-      <p class="muted">Only that day is closed. Other weeks are not affected.</p>
-      <div class="row">
-        <input id="blocked-date" type="date">
+        <div class="field-row">
+          <div class="field">
+            <label for="weekday">Day</label>
+            <select id="weekday">
+              <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
+              <option value="3">Thursday</option><option value="4">Friday</option>
+              <option value="5">Saturday</option><option value="6">Sunday</option>
+            </select>
+          </div>
+          <div class="field"><label for="start">Start</label><input id="start" type="time" value="13:00"></div>
+          <div class="field"><label for="end">End</label><input id="end" type="time" value="15:00"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="valid-from">Valid from</label><input id="valid-from" type="date"></div>
+          <div class="field"><label for="valid-to">Valid until</label><input id="valid-to" type="date"></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="mode">Meeting type</label>
+            <select id="mode"><option>In person</option><option>Online</option></select>
+          </div>
+          <div class="field">
+            <label for="location">Location / link</label>
+            <input id="location" type="text" placeholder="Building A, room 201">
+          </div>
+        </div>
+        <div id="rule-msg" class="msg" role="alert"></div>
+        <button id="add-rule" type="button">Add availability</button>
+
+        <h3 style="margin-block-start:1.5rem;font-size:1.05rem">Saved availability</h3>
+        <div id="rules" class="item-list"></div>
+      </section>
+
+      <section class="card" aria-labelledby="close-title">
+        <h2 id="close-title">Close a specific date</h2>
+        <p class="card-sub">Only that day is closed. Other weeks are not affected.</p>
+        <div class="field">
+          <label for="blocked-date">Date to close</label>
+          <input id="blocked-date" type="date">
+        </div>
+        <div id="blocked-msg" class="msg" role="alert"></div>
         <button id="add-blocked" type="button">Close this date</button>
-      </div>
-      <div id="blocked-msg" class="msg" role="alert"></div>
-      <div id="blocked"></div>
-    </section>
 
-    <section>
-      <h2>All appointments</h2>
+        <h3 style="margin-block-start:1.5rem;font-size:1.05rem">Closed dates</h3>
+        <div id="blocked" class="item-list"></div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="all-title">
+      <h2 id="all-title">All appointments</h2>
+      <p class="card-sub">Every request from your students, with shared files.</p>
       <div id="all"><span class="muted">Loading...</span></div>
     </section>
   </main>
@@ -79,12 +116,15 @@
 
     // ----- appointments -----
     function filesCell(a) {
-      const cell = el("td", {});
-      const toggle = el("button", { type: "button", className: "secondary", textContent: "Files (" + a.file_count + ")" });
+      const toggle = el("button", { type: "button", className: "secondary small", textContent: "Files (" + a.file_count + ")" });
+      toggle.setAttribute("aria-expanded", "false");
       const box = el("div", { className: "files" });
-      toggle.onclick = () => { if (box.childElementCount) box.replaceChildren(); else renderFiles(box, a.id); };
-      cell.append(toggle, box);
-      return cell;
+      toggle.onclick = () => {
+        const open = box.childElementCount > 0;
+        if (open) box.replaceChildren(); else renderFiles(box, a.id);
+        toggle.setAttribute("aria-expanded", String(!open));
+      };
+      return el("div", {}, toggle, box);
     }
 
     async function decide(id, status) {
@@ -110,38 +150,36 @@
       const list = await api("/api/my-appointments");
       const pending = list.filter(a => a.status === "pending");
 
+      document.getElementById("stat-pending").textContent = pending.length;
+      document.getElementById("stat-approved").textContent = list.filter(a => a.status === "approved").length;
+      document.getElementById("stat-total").textContent = list.length;
+
       const pbox = document.getElementById("pending");
       pbox.replaceChildren();
       if (pending.length === 0) pbox.append(el("span", { className: "muted", textContent: "No pending requests." }));
       for (const a of pending) {
-        const approve = el("button", { type: "button", className: "ok", textContent: "Approve" });
-        const reject = el("button", { type: "button", className: "danger", textContent: "Reject" });
+        const approve = el("button", { type: "button", className: "ok small", textContent: "Approve" });
+        const reject = el("button", { type: "button", className: "danger small", textContent: "Reject" });
+        approve.setAttribute("aria-label", "Approve request from " + a.student_name);
+        reject.setAttribute("aria-label", "Reject request from " + a.student_name);
         approve.onclick = () => decide(a.id, "approved");
         reject.onclick = () => decide(a.id, "rejected");
-        pbox.append(el("div", { style: "border-bottom:1px solid #eee;padding:8px 0" },
-          el("strong", { textContent: a.student_name }),
-          el("div", { textContent: a.appt_date + ", " + a.start_time + " - " + a.end_time }),
+        pbox.append(el("article", { className: "request" },
+          el("div", { className: "who", textContent: a.student_name }),
+          el("div", { className: "when", textContent: a.appt_date + " \u00B7 " + a.start_time + " - " + a.end_time }),
           el("div", { textContent: "Topic: " + a.topic }),
           el("div", { className: "muted", textContent: a.description || "(no description)" }),
-          el("div", { className: "row", style: "margin-top:6px" }, approve, reject)));
+          el("div", { className: "row actions" }, approve, reject)));
       }
 
       const abox = document.getElementById("all");
-      abox.replaceChildren();
-      if (list.length === 0) { abox.append(el("span", { className: "muted", textContent: "No appointments yet." })); return; }
-      const table = el("table", {});
-      table.append(el("tr", {}, ...["Student", "Date", "Time", "Topic", "Status", "Files"].map(h => el("th", { textContent: h }))));
-      for (const a of list) {
-        const statusCell = el("td", {}, statusBadge(a.status));
+      if (list.length === 0) { abox.replaceChildren(el("span", { className: "muted", textContent: "No appointments yet." })); return; }
+      const rows = list.map(a => {
+        const statusCell = el("div", {}, statusBadge(a.status));
         if (a.decision_reason) statusCell.append(el("div", { className: "muted", textContent: a.decision_reason }));
-        table.append(el("tr", {},
-          el("td", { textContent: a.student_name }),
-          el("td", { textContent: a.appt_date }),
-          el("td", { textContent: a.start_time + " - " + a.end_time }),
-          el("td", { textContent: a.topic }),
-          statusCell, filesCell(a)));
-      }
-      abox.append(table);
+        return [a.student_name, a.appt_date, a.start_time + " - " + a.end_time, a.topic, statusCell, filesCell(a)];
+      });
+      renderTable(abox, "All appointments", ["Student", "Date", "Time", "Topic", "Status", "Files"], rows);
     }
 
     // ----- availability rules -----
@@ -151,12 +189,13 @@
       box.replaceChildren();
       if (rules.length === 0) { box.append(el("span", { className: "muted", textContent: "Nothing added yet." })); return; }
       for (const r of rules) {
-        const del = el("button", { type: "button", className: "danger", textContent: "Delete" });
+        const del = el("button", { type: "button", className: "danger small", textContent: "Delete" });
+        del.setAttribute("aria-label", "Delete " + DAYS[r.weekday] + " " + r.start_time + " to " + r.end_time);
         del.onclick = async () => {
           try { await api("/api/availability-rules/" + r.id, { method: "DELETE" }); } catch (e) { alert(e.message); }
           loadRules();
         };
-        box.append(el("div", { className: "row", style: "padding:6px 0;align-items:center" },
+        box.append(el("div", { className: "item" },
           el("span", { textContent: DAYS[r.weekday] + " " + r.start_time + "-" + r.end_time + " (" + r.valid_from + " to " + r.valid_to + ") " +
             r.meeting_mode + (r.location ? ", " + r.location : "") }), del));
       }
@@ -185,10 +224,12 @@
       const box = document.getElementById("blocked");
       const list = await api("/api/blocked-dates");
       box.replaceChildren();
+      if (list.length === 0) { box.append(el("span", { className: "muted", textContent: "No closed dates." })); return; }
       for (const b of list) {
-        const open = el("button", { type: "button", className: "secondary", textContent: "Reopen" });
+        const open = el("button", { type: "button", className: "secondary small", textContent: "Reopen" });
+        open.setAttribute("aria-label", "Reopen " + b.blocked_date);
         open.onclick = async () => { await api("/api/blocked-dates/" + b.id, { method: "DELETE" }); loadBlocked(); };
-        box.append(el("div", { className: "row", style: "padding:4px 0;align-items:center" }, el("span", { textContent: b.blocked_date }), open));
+        box.append(el("div", { className: "item" }, el("span", { textContent: b.blocked_date }), open));
       }
     }
 
@@ -204,7 +245,10 @@
     };
 
     setupLogout();
-    api("/api/me").then(me => { document.getElementById("welcome").textContent = "Welcome, " + me.full_name; });
+    api("/api/me").then(me => {
+      setupTopbar(me);
+      document.getElementById("welcome").textContent = "Welcome, " + me.full_name;
+    });
     loadAppointments(); loadRules(); loadBlocked();
   </script>
 </body>

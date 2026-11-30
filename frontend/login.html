@@ -3,80 +3,121 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign in - Academic Advising</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-    .card { background: #fff; padding: 32px; border-radius: 8px; width: 100%; max-width: 360px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
-    h1 { font-size: 22px; margin: 0 0 4px; }
-    p.sub { color: #666; margin: 0 0 20px; font-size: 14px; }
-    label { display: block; font-size: 14px; margin-bottom: 4px; }
-    input { width: 100%; padding: 10px; margin-bottom: 14px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
-    button { width: 100%; padding: 10px; background: #1a56db; color: #fff; border: 0; border-radius: 4px; font-size: 15px; cursor: pointer; }
-    button:disabled { opacity: .6; cursor: default; }
-    #error { color: #c0392b; font-size: 14px; margin-bottom: 12px; min-height: 18px; }
-    .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
-    .tab { flex: 1; width: auto; background: none; color: #666; border-radius: 0; padding: 10px; border-bottom: 3px solid transparent; margin-bottom: -2px; }
-    .tab.active { color: #1a56db; border-bottom-color: #1a56db; font-weight: bold; }
-  </style>
+  <title>Sign in - Academic Advising Appointment System</title>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
-  <main class="card">
-    <h1>Academic Advising</h1>
-    <p class="sub">Sign in to manage your appointments</p>
-    <div class="tabs" role="tablist">
-      <button type="button" class="tab active" data-role="student" role="tab">Student</button>
-      <button type="button" class="tab" data-role="advisor" role="tab">Advisor</button>
-    </div>
-    <form id="login-form">
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="username" required>
-      <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-      <div id="error" role="alert"></div>
-      <button type="submit" id="submit">Sign in</button>
-    </form>
-  </main>
+<body class="login">
+  <div class="login-shell">
+    <section class="login-brand" aria-labelledby="brand-title">
+      <span class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 9 12 4 2 9l10 5 10-5Z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/>
+        </svg>
+        Academic Advising
+      </span>
+      <h1 id="brand-title">Book time with your academic advisor.</h1>
+      <p class="lead">A single place for students and advisors to schedule meetings, avoid time conflicts and share documents.</p>
+      <ul class="features">
+        <li>See your advisor's available times and request an appointment</li>
+        <li>Advisors approve or reject requests, with automatic conflict checks</li>
+        <li>Share PDF documents securely for each appointment</li>
+      </ul>
+      <p class="uni">&Ccedil;ukurova University &middot; Department of Computer Engineering</p>
+    </section>
+
+    <main class="login-panel">
+      <div class="card login-card">
+        <h2>Sign in</h2>
+        <p class="card-sub">Choose your account type and enter your university credentials.</p>
+
+        <form id="login-form" method="post" action="/api/auth/login" novalidate>
+          <fieldset class="role-switch">
+            <legend>Sign in as</legend>
+            <input type="radio" name="role" id="role-student" value="student" checked>
+            <label for="role-student">Student</label>
+            <input type="radio" name="role" id="role-advisor" value="advisor">
+            <label for="role-advisor">Advisor</label>
+          </fieldset>
+
+          <div class="field">
+            <label for="email">University email</label>
+            <input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required aria-describedby="error">
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="password-wrap">
+              <input id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="done" required aria-describedby="error">
+              <button type="button" id="toggle-password" aria-pressed="false" aria-label="Show password">Show</button>
+            </div>
+          </div>
+
+          <div id="error" class="msg" role="alert"></div>
+          <button type="submit" id="submit" class="submit">Sign in</button>
+        </form>
+      </div>
+    </main>
+  </div>
 
   <script>
     const form = document.getElementById("login-form");
     const errorBox = document.getElementById("error");
     const submitBtn = document.getElementById("submit");
-    let selectedRole = "student";
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const toggle = document.getElementById("toggle-password");
 
-    // Switch between the Student and Advisor tabs
-    document.querySelectorAll(".tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        selectedRole = tab.dataset.role;
-        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
-        errorBox.textContent = "";
-      });
+    function setError(text) {
+      errorBox.textContent = text;
+      errorBox.className = text ? "msg error" : "msg";
+      for (const input of [emailInput, passwordInput]) {
+        input.setAttribute("aria-invalid", text ? "true" : "false");
+      }
+    }
+
+    // Clear the error as soon as the user edits a field or switches account type
+    form.addEventListener("input", () => setError(""));
+
+    toggle.addEventListener("click", () => {
+      const show = passwordInput.type === "password";
+      passwordInput.type = show ? "text" : "password";
+      toggle.textContent = show ? "Hide" : "Show";
+      toggle.setAttribute("aria-pressed", String(show));
+      toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
     });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      errorBox.textContent = "";
+      setError("");
+      if (!emailInput.value.trim() || !passwordInput.value) {
+        setError("Please enter your email and password.");
+        (emailInput.value.trim() ? passwordInput : emailInput).focus();
+        return;
+      }
       submitBtn.disabled = true;
+      submitBtn.textContent = "Signing in...";
       try {
         const response = await fetch("/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            email: document.getElementById("email").value,
-            password: document.getElementById("password").value,
-            role: selectedRole,
+            email: emailInput.value,
+            password: passwordInput.value,
+            role: form.elements.role.value,
           }),
         });
         const data = await response.json();
         if (!response.ok) {
-          errorBox.textContent = data.error || "Login failed.";
+          setError(data.error || "Login failed.");
+          passwordInput.focus();
         } else {
           window.location.href = data.redirect;
         }
       } catch (err) {
-        errorBox.textContent = "Could not reach the server.";
+        setError("Could not reach the server.");
       } finally {
         submitBtn.disabled = false;
+        submitBtn.textContent = "Sign in";
       }
     });
   </script>
