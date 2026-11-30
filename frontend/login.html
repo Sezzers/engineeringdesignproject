@@ -15,12 +15,19 @@
     button { width: 100%; padding: 10px; background: #1a56db; color: #fff; border: 0; border-radius: 4px; font-size: 15px; cursor: pointer; }
     button:disabled { opacity: .6; cursor: default; }
     #error { color: #c0392b; font-size: 14px; margin-bottom: 12px; min-height: 18px; }
+    .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+    .tab { flex: 1; width: auto; background: none; color: #666; border-radius: 0; padding: 10px; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tab.active { color: #1a56db; border-bottom-color: #1a56db; font-weight: bold; }
   </style>
 </head>
 <body>
   <main class="card">
     <h1>Academic Advising</h1>
     <p class="sub">Sign in to manage your appointments</p>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-role="student" role="tab">Student</button>
+      <button type="button" class="tab" data-role="advisor" role="tab">Advisor</button>
+    </div>
     <form id="login-form">
       <label for="email">Email</label>
       <input id="email" type="email" autocomplete="username" required>
@@ -35,6 +42,16 @@
     const form = document.getElementById("login-form");
     const errorBox = document.getElementById("error");
     const submitBtn = document.getElementById("submit");
+    let selectedRole = "student";
+
+    // Switch between the Student and Advisor tabs
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        selectedRole = tab.dataset.role;
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+        errorBox.textContent = "";
+      });
+    });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -47,6 +64,7 @@
           body: JSON.stringify({
             email: document.getElementById("email").value,
             password: document.getElementById("password").value,
+            role: selectedRole,
           }),
         });
         const data = await response.json();

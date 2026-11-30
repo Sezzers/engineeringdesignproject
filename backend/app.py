@@ -81,6 +81,12 @@ def api_login():
     if user is None or not check_password_hash(user["password_hash"], password):
         return jsonify(error="Invalid email or password."), 401
 
+    # Optional: the login tab the user selected must match the account role
+    requested_role = data.get("role")
+    if requested_role and requested_role != user["role"]:
+        label = "student" if requested_role == "student" else "advisor"
+        return jsonify(error="This is not a " + label + " account."), 403
+
     session.clear()
     session["user_id"] = user["id"]
     session["role"] = user["role"]
