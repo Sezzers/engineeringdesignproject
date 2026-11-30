@@ -37,21 +37,49 @@ function formatSize(bytes) {
   return bytes < 1024 * 1024 ? Math.round(bytes / 1024) + " KB" : (bytes / 1048576).toFixed(1) + " MB";
 }
 
+// Builds an accessible, responsive table. The first column is the row header.
+// rows: array of arrays; each cell is a string or a DOM node.
+function renderTable(container, caption, headers, rows) {
+  container.replaceChildren();
+  const captionId = "cap-" + Math.random().toString(36).slice(2, 8);
+  const table = el("table", {});
+  table.append(el("caption", { id: captionId, className: "visually-hidden", textContent: caption }));
+  table.append(el("thead", {}, el("tr", {}, ...headers.map(h => el("th", { scope: "col", textContent: h })))));
+  const body = el("tbody", {});
+  for (const row of rows) {
+    const tr = el("tr", {});
+    row.forEach((cell, i) => {
+      const node = i === 0 ? el("th", { scope: "row" }) : el("td", {});
+      if (i > 0) node.dataset.label = headers[i];
+      node.append(cell);
+      tr.append(node);
+    });
+    body.append(tr);
+  }
+  table.append(body);
+  const wrapper = el("div", { className: "table-wrapper", tabIndex: 0 }, table);
+  wrapper.setAttribute("role", "region");
+  wrapper.setAttribute("aria-labelledby", captionId);
+  container.append(wrapper);
+}
+
 // Renders the file list + upload control of one appointment into `container`.
 async function renderFiles(container, appointmentId) {
   container.replaceChildren();
   const list = await api("/api/appointments/" + appointmentId + "/files");
-  const msg = el("div", { className: "msg" });
+  const msg = el("div", { className: "msg", role: "status" });
 
   for (const f of list) {
-    container.append(el("div", {},
-      f.original_name + " (" + formatSize(f.size_bytes) + ") - " + f.uploader_name + ", " + f.uploaded_at + " ",
-      el("a", { href: "/api/files/" + f.id + "/download", textContent: "Download" })));
+    container.append(el("div", { className: "file-item" },
+      el("a", { href: "/api/files/" + f.id + "/download", textContent: f.original_name }),
+      el("span", { className: "meta", textContent: formatSize(f.size_bytes) + " \u00B7 " + f.uploader_name + " \u00B7 " + f.uploaded_at })));
   }
   if (list.length === 0) container.append(el("div", { className: "muted", textContent: "No files yet." }));
 
-  const input = el("input", { type: "file", accept: "application/pdf,.pdf" });
-  const button = el("button", { textContent: "Upload", type: "button" });
+  const inputId = "file-" + appointmentId;
+  const label = el("label", { className: "visually-hidden", htmlFor: inputId, textContent: "Choose a PDF file to upload" });
+  const input = el("input", { type: "file", id: inputId, accept: "application/pdf,.pdf" });
+  const button = el("button", { textContent: "Upload PDF", type: "button", className: "small" });
   button.onclick = async () => {
     if (!input.files.length) { showMessage(msg, "Please choose a PDF file.", "error"); return; }
     const body = new FormData();
@@ -66,7 +94,13 @@ async function renderFiles(container, appointmentId) {
       button.disabled = false;
     }
   };
-  container.append(el("div", { className: "row" }, input, button), msg);
+  container.append(el("div", { className: "row" }, label, input, button), msg);
+}
+
+// Fills the top bar with the signed-in user's name and wires the log out button.
+function setupTopbar(me) {
+  const name = document.getElementById("user-name");
+  if (name) name.textContent = me.full_name;
 }
 
 async function setupLogout() {
