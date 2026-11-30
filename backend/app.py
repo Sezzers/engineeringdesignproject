@@ -84,8 +84,8 @@ def api_login():
     # Optional: the login tab the user selected must match the account role
     requested_role = data.get("role")
     if requested_role and requested_role != user["role"]:
-        label = "student" if requested_role == "student" else "advisor"
-        return jsonify(error="This is not a " + label + " account."), 403
+        label = "a student" if requested_role == "student" else "an advisor"
+        return jsonify(error="This is not " + label + " account."), 403
 
     session.clear()
     session["user_id"] = user["id"]
