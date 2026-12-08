@@ -1,18 +1,33 @@
-import sqlite3
+﻿import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 DB_PATH = Path(__file__).parent / "advising.db"
 
 
 def get_db():
-    """Open a connection that returns rows as dict-like objects."""
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
 
+@contextmanager
+def db(immediate=False):
+    conn = get_db()
+    try:
+        if immediate:
+            conn.isolation_level = None
+            conn.execute("BEGIN IMMEDIATE")
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 def init_db():
-    """Create the tables if they do not exist yet."""
     conn = get_db()
     conn.executescript(
         """
@@ -34,12 +49,10 @@ def init_db():
             advisor_id INTEGER NOT NULL REFERENCES advisors(user_id)
         );
 
-        -- Weekly availability rule, e.g. every Tuesday 13:00-15:00 between two dates.
-        -- weekday: 0 = Monday ... 6 = Sunday. Times are "HH:MM".
         CREATE TABLE IF NOT EXISTS availability (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             advisor_id INTEGER NOT NULL REFERENCES advisors(user_id),
-            weekday INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+            weekday INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 4),
             start_time TEXT NOT NULL,
             end_time TEXT NOT NULL,
             valid_from TEXT NOT NULL,
@@ -48,7 +61,6 @@ def init_db():
             location TEXT NOT NULL DEFAULT ''
         );
 
-        -- A single date the advisor closed (e.g. a meeting on that day).
         CREATE TABLE IF NOT EXISTS blocked_dates (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             advisor_id INTEGER NOT NULL REFERENCES advisors(user_id),
@@ -80,6 +92,14 @@ def init_db():
             size_bytes INTEGER NOT NULL,
             mime_type TEXT NOT NULL,
             uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            message TEXT NOT NULL,
+            is_read INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         """
     )

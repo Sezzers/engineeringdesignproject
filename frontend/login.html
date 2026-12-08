@@ -6,41 +6,39 @@
   <title>Sign in - Academic Advising Appointment System</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body class="login">
-  <div class="login-shell">
-    <section class="login-brand" aria-labelledby="brand-title">
+<body class="login-page">
+  <header class="topbar">
+    <div class="topbar-inner">
       <span class="brand">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 9 12 4 2 9l10 5 10-5Z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/>
         </svg>
-        Academic Advising
+        &Ccedil;ukurova University
       </span>
-      <h1 id="brand-title">Book time with your academic advisor.</h1>
-      <p class="lead">A single place for students and advisors to schedule meetings, avoid time conflicts and share documents.</p>
-      <ul class="features">
-        <li>See your advisor's available times and request an appointment</li>
-        <li>Advisors approve or reject requests, with automatic conflict checks</li>
-        <li>Share PDF documents securely for each appointment</li>
-      </ul>
-      <p class="uni">&Ccedil;ukurova University &middot; Department of Computer Engineering</p>
-    </section>
+    </div>
+  </header>
 
-    <main class="login-panel">
+  <main class="login-wrap">
+    <div class="login-box">
+      <div class="login-head">
+        <svg class="crest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 9 12 4 2 9l10 5 10-5Z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/>
+        </svg>
+        <h1 class="visually-hidden">Sign in</h1>
+      </div>
+
       <div class="card login-card">
-        <h2>Sign in</h2>
-        <p class="card-sub">Choose your account type and enter your university credentials.</p>
-
         <form id="login-form" method="post" action="/api/auth/login" novalidate>
           <fieldset class="role-switch">
-            <legend>Sign in as</legend>
+            <legend>Account type</legend>
             <input type="radio" name="role" id="role-student" value="student" checked>
             <label for="role-student">Student</label>
             <input type="radio" name="role" id="role-advisor" value="advisor">
-            <label for="role-advisor">Advisor</label>
+            <label for="role-advisor">Academic advisor</label>
           </fieldset>
 
           <div class="field">
-            <label for="email">University email</label>
+            <label for="email">Email</label>
             <input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required aria-describedby="error">
           </div>
 
@@ -56,8 +54,8 @@
           <button type="submit" id="submit" class="submit">Sign in</button>
         </form>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <script>
     const form = document.getElementById("login-form");
@@ -75,7 +73,6 @@
       }
     }
 
-    // Clear the error as soon as the user edits a field or switches account type
     form.addEventListener("input", () => setError(""));
 
     toggle.addEventListener("click", () => {

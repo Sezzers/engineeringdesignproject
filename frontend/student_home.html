@@ -13,7 +13,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 9 12 4 2 9l10 5 10-5Z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/>
         </svg>
-        Academic Advising
+        &Ccedil;ukurova University
       </span>
       <div class="topbar-user">
         <span class="user-name" id="user-name"></span>
@@ -27,7 +27,6 @@
     <section class="hero" aria-labelledby="welcome">
       <div>
         <h1 id="welcome">Loading...</h1>
-        <p>Request a meeting with your advisor and keep track of your appointments.</p>
       </div>
       <div class="advisor-card">
         <div class="label">Your advisor</div>
@@ -36,42 +35,37 @@
       </div>
     </section>
 
+    <section id="notifications-card" class="card notice-card" hidden aria-labelledby="notif-title">
+      <div class="card-head-row">
+        <h2 id="notif-title">Notifications</h2>
+        <button id="dismiss-all" type="button" class="secondary small">Dismiss all</button>
+      </div>
+      <div id="notifications" class="item-list"></div>
+    </section>
+
     <div class="grid-2">
       <section class="card" aria-labelledby="request-title">
         <h2 id="request-title">Request an appointment</h2>
-        <p class="card-sub">Pick a day, choose one of the open times, and tell your advisor what it is about.</p>
 
-        <div class="step">
-          <span class="step-num" aria-hidden="true">1</span>
-          <div class="field">
-            <label for="date">Date</label>
-            <input id="date" name="date" type="date" required>
-          </div>
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" name="date" type="date" required>
         </div>
 
-        <div class="step">
-          <span class="step-num" aria-hidden="true">2</span>
-          <div>
-            <p class="label-like" id="time-label"><strong>Available times</strong></p>
-            <div id="slots" class="slots" role="group" aria-labelledby="time-label"><span class="muted">Choose a date to see available times.</span></div>
-            <p id="slot-info" class="muted" aria-live="polite"></p>
-          </div>
+        <div class="field">
+          <span class="field-label" id="time-label">Available times</span>
+          <div id="slots" class="slots" role="group" aria-labelledby="time-label"><span class="muted">Choose a date to see available times.</span></div>
+          <p id="slot-info" class="muted" aria-live="polite"></p>
         </div>
 
-        <div class="step">
-          <span class="step-num" aria-hidden="true">3</span>
-          <div class="field">
-            <label for="topic">Topic</label>
-            <select id="topic" name="topic" required><option value="">Select a topic</option></select>
-          </div>
+        <div class="field">
+          <label for="topic">Topic</label>
+          <select id="topic" name="topic" required><option value="">Select a topic</option></select>
         </div>
 
-        <div class="step">
-          <span class="step-num" aria-hidden="true">4</span>
-          <div class="field">
-            <label for="description">Short description <span class="muted">(optional)</span></label>
-            <textarea id="description" name="description" maxlength="500"></textarea>
-          </div>
+        <div class="field">
+          <label for="description">Short description <span class="muted">(optional)</span></label>
+          <textarea id="description" name="description" maxlength="500"></textarea>
         </div>
 
         <div id="request-msg" class="msg" role="alert"></div>
@@ -80,7 +74,6 @@
 
       <section class="card" aria-labelledby="mine-title">
         <h2 id="mine-title">My appointments</h2>
-        <p class="card-sub">Status updates appear here after your advisor reviews a request.</p>
         <div id="appointments"><span class="muted">Loading...</span></div>
       </section>
     </div>
@@ -93,11 +86,7 @@
     const slotsBox = document.getElementById("slots");
     const msg = document.getElementById("request-msg");
 
-    function localToday() {
-      const d = new Date();
-      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    }
-    dateInput.min = localToday();
+    limitDateInput(dateInput, localToday(), localToday(365));
 
     async function loadMe() {
       const me = await api("/api/me");
@@ -120,6 +109,12 @@
       document.getElementById("slot-info").textContent = "";
       slotsBox.replaceChildren();
       if (!dateInput.value) { slotsBox.append(el("span", { className: "muted", textContent: "Choose a date to see available times." })); return; }
+      const parts = dateInput.value.split("-").map(Number);
+      const pickedDay = new Date(parts[0], parts[1] - 1, parts[2]).getDay();
+      if (pickedDay === 0 || pickedDay === 6) {
+        slotsBox.append(el("span", { className: "muted", textContent: "Appointments are only available on weekdays (Monday to Friday)." }));
+        return;
+      }
       try {
         const slots = await api("/api/availability?date=" + dateInput.value);
         if (slots.length === 0) {
@@ -173,7 +168,7 @@
     async function loadAppointments() {
       const box = document.getElementById("appointments");
       const list = await api("/api/my-appointments");
-      if (list.length === 0) { box.replaceChildren(el("span", { className: "muted", textContent: "You have no appointments yet." })); return; }
+      if (list.length === 0) { box.replaceChildren(el("div", { className: "empty-box", textContent: "You have no appointments yet." })); return; }
       const rows = list.map(a => {
         const statusCell = el("div", {}, statusBadge(a.status));
         if (a.decision_reason) statusCell.append(el("div", { className: "muted", textContent: a.decision_reason }));
@@ -191,10 +186,40 @@
       renderTable(box, "My appointments", ["Date", "Time", "Topic", "Status", "Files"], rows);
     }
 
+    async function loadNotifications() {
+      const card = document.getElementById("notifications-card");
+      const box = document.getElementById("notifications");
+      const list = await api("/api/notifications");
+      box.replaceChildren();
+      if (list.length === 0) {
+        card.hidden = true;
+        return;
+      }
+      card.hidden = false;
+      document.getElementById("dismiss-all").hidden = list.length < 2;
+      for (const n of list) {
+        const dismiss = el("button", { type: "button", className: "secondary small item-action", textContent: "Dismiss" });
+        dismiss.onclick = async () => {
+          await api("/api/notifications/" + n.id + "/read", { method: "POST" });
+          loadNotifications();
+        };
+        box.append(el("div", { className: "item notice-item" },
+          el("div", { className: "item-body" },
+            el("div", { textContent: n.message }),
+            el("div", { className: "item-meta", textContent: n.created_at })),
+          dismiss));
+      }
+    }
+
+    document.getElementById("dismiss-all").onclick = async () => {
+      await api("/api/notifications/read-all", { method: "POST" });
+      loadNotifications();
+    };
+
     dateInput.addEventListener("change", loadSlots);
     document.getElementById("send").onclick = sendRequest;
     setupLogout();
-    loadMe(); loadTopics(); loadAppointments();
+    loadMe(); loadTopics(); loadAppointments(); loadNotifications();
   </script>
 </body>
 </html>

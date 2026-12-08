@@ -1,4 +1,3 @@
-// Small helpers shared by the student and advisor pages.
 
 async function api(url, options = {}) {
   const opts = { ...options };
@@ -11,7 +10,7 @@ async function api(url, options = {}) {
   const response = await fetch(url, opts);
   if (response.status === 401) { window.location.href = "/login"; throw new Error("Not signed in"); }
   let data = null;
-  try { data = await response.json(); } catch (e) { /* no body */ }
+  try { data = await response.json(); } catch (e) { }
   if (!response.ok) throw new Error((data && data.error) || "Something went wrong.");
   return data;
 }
@@ -28,6 +27,21 @@ function showMessage(box, text, kind) {
   box.className = "msg " + (kind || "");
 }
 
+function localToday(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function limitDateInput(input, min, max) {
+  input.min = min;
+  if (max) input.max = max;
+  input.addEventListener("change", () => {
+    if (input.value && input.value < input.min) input.value = input.min;
+    if (input.max && input.value > input.max) input.value = input.max;
+  });
+}
+
 function statusBadge(status) {
   const labels = { pending: "Pending", approved: "Approved", rejected: "Rejected" };
   return el("span", { className: "badge " + status, textContent: labels[status] || status });
@@ -37,8 +51,6 @@ function formatSize(bytes) {
   return bytes < 1024 * 1024 ? Math.round(bytes / 1024) + " KB" : (bytes / 1048576).toFixed(1) + " MB";
 }
 
-// Builds an accessible, responsive table. The first column is the row header.
-// rows: array of arrays; each cell is a string or a DOM node.
 function renderTable(container, caption, headers, rows) {
   container.replaceChildren();
   const captionId = "cap-" + Math.random().toString(36).slice(2, 8);
@@ -63,7 +75,6 @@ function renderTable(container, caption, headers, rows) {
   container.append(wrapper);
 }
 
-// Renders the file list + upload control of one appointment into `container`.
 async function renderFiles(container, appointmentId) {
   container.replaceChildren();
   const list = await api("/api/appointments/" + appointmentId + "/files");
@@ -97,7 +108,6 @@ async function renderFiles(container, appointmentId) {
   container.append(el("div", { className: "row" }, label, input, button), msg);
 }
 
-// Fills the top bar with the signed-in user's name and wires the log out button.
 function setupTopbar(me) {
   const name = document.getElementById("user-name");
   if (name) name.textContent = me.full_name;
