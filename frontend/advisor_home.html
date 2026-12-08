@@ -13,7 +13,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 9 12 4 2 9l10 5 10-5Z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/>
         </svg>
-        Academic Advising
+        &Ccedil;ukurova University
       </span>
       <div class="topbar-user">
         <span class="user-name" id="user-name"></span>
@@ -27,7 +27,6 @@
     <section class="hero" aria-labelledby="welcome">
       <div>
         <h1 id="welcome">Loading...</h1>
-        <p>Review student requests and manage when you are available.</p>
       </div>
       <div class="stats" aria-label="Appointment summary">
         <div class="stat"><strong id="stat-pending">0</strong><span>Pending</span></div>
@@ -38,7 +37,6 @@
 
     <section class="card" aria-labelledby="pending-title">
       <h2 id="pending-title">Pending requests</h2>
-      <p class="card-sub">Approving a request automatically rejects other requests that overlap with it.</p>
       <div id="pending" class="request-list"><span class="muted">Loading...</span></div>
       <div id="decision-msg" class="msg" role="alert"></div>
     </section>
@@ -46,19 +44,17 @@
     <div class="grid-2">
       <section class="card" aria-labelledby="avail-title">
         <h2 id="avail-title">Weekly availability</h2>
-        <p class="card-sub">Add the weekly hours when students can book you. Slots are 30 minutes.</p>
 
-        <div class="field-row">
+        <div class="time-row">
           <div class="field">
             <label for="weekday">Day</label>
             <select id="weekday">
               <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
               <option value="3">Thursday</option><option value="4">Friday</option>
-              <option value="5">Saturday</option><option value="6">Sunday</option>
             </select>
           </div>
-          <div class="field"><label for="start">Start</label><input id="start" type="time" value="13:00"></div>
-          <div class="field"><label for="end">End</label><input id="end" type="time" value="15:00"></div>
+          <div class="field"><label for="start">Start</label><select id="start"></select></div>
+          <div class="field"><label for="end">End</label><select id="end"></select></div>
         </div>
         <div class="field-row">
           <div class="field"><label for="valid-from">Valid from</label><input id="valid-from" type="date"></div>
@@ -71,50 +67,97 @@
           </div>
           <div class="field">
             <label for="location">Location / link</label>
-            <input id="location" type="text" placeholder="Building A, room 201">
+            <input id="location" type="text" maxlength="200" placeholder="Room 201 or link">
           </div>
         </div>
         <div id="rule-msg" class="msg" role="alert"></div>
         <button id="add-rule" type="button">Add availability</button>
 
-        <h3 style="margin-block-start:1.5rem;font-size:1.05rem">Saved availability</h3>
-        <div id="rules" class="item-list"></div>
+        <div class="sub-section">
+          <h3 class="sub-title">Saved availability</h3>
+          <div id="rules" class="item-list"></div>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="close-title">
         <h2 id="close-title">Close a specific date</h2>
-        <p class="card-sub">Only that day is closed. Other weeks are not affected.</p>
-        <div class="field">
-          <label for="blocked-date">Date to close</label>
-          <input id="blocked-date" type="date">
+        <div class="inline-form">
+          <div class="field">
+            <label for="blocked-date">Date to close</label>
+            <input id="blocked-date" type="date">
+          </div>
+          <button id="add-blocked" type="button">Close date</button>
         </div>
         <div id="blocked-msg" class="msg" role="alert"></div>
-        <button id="add-blocked" type="button">Close this date</button>
 
-        <h3 style="margin-block-start:1.5rem;font-size:1.05rem">Closed dates</h3>
-        <div id="blocked" class="item-list"></div>
+        <div class="sub-section">
+          <h3 class="sub-title">Closed dates</h3>
+          <div id="blocked" class="item-list"></div>
+        </div>
       </section>
     </div>
 
     <section class="card" aria-labelledby="all-title">
       <h2 id="all-title">All appointments</h2>
-      <p class="card-sub">Every request from your students, with shared files.</p>
       <div id="all"><span class="muted">Loading...</span></div>
     </section>
   </main>
 
   <script src="/static/common.js"></script>
   <script>
-    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    const validFromInput = document.getElementById("valid-from");
+    const validToInput = document.getElementById("valid-to");
+    const blockedDateInput = document.getElementById("blocked-date");
+    const todayIso = localToday();
+    const lastDayIso = localToday(365);
 
-    function localToday() {
-      const d = new Date();
-      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    limitDateInput(validFromInput, todayIso, lastDayIso);
+    limitDateInput(validToInput, todayIso, lastDayIso);
+    limitDateInput(blockedDateInput, todayIso, lastDayIso);
+    validFromInput.value = todayIso;
+    validFromInput.addEventListener("change", () => {
+      validToInput.min = validFromInput.value || todayIso;
+      if (validToInput.value && validToInput.value < validToInput.min) validToInput.value = validToInput.min;
+    });
+
+    const startInput = document.getElementById("start");
+    const endInput = document.getElementById("end");
+    const weekdaySelect = document.getElementById("weekday");
+    const toHHMM = (minutes) => String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+    const TIMES = [];
+    for (let m = 7 * 60; m <= 21 * 60; m += 30) TIMES.push(toHHMM(m));
+    for (const t of TIMES.slice(0, -1)) startInput.append(el("option", { value: t, textContent: t }));
+    for (const t of TIMES.slice(1)) endInput.append(el("option", { value: t, textContent: t }));
+    startInput.value = "13:00";
+    endInput.value = "15:00";
+
+    function startsToday() {
+      return validFromInput.value === todayIso && Number(weekdaySelect.value) === (new Date().getDay() + 6) % 7;
     }
-    document.getElementById("valid-from").value = localToday();
-    document.getElementById("blocked-date").min = localToday();
+    function firstEnabled(select, preferred) {
+      const options = [...select.options].filter(o => !o.disabled);
+      return options.find(o => o.value === preferred) || options[0];
+    }
+    function syncTimeOptions() {
+      const now = new Date();
+      const nowHHMM = toHHMM(now.getHours() * 60 + now.getMinutes());
+      for (const o of startInput.options) o.disabled = startsToday() && o.value <= nowHHMM;
+      const start = firstEnabled(startInput, startInput.value);
+      if (start) startInput.value = start.value;
+      for (const o of endInput.options) o.disabled = o.value <= startInput.value;
+      const end = firstEnabled(endInput, endInput.value);
+      if (end) endInput.value = end.value;
+    }
+    startInput.addEventListener("change", syncTimeOptions);
+    weekdaySelect.addEventListener("change", syncTimeOptions);
+    validFromInput.addEventListener("change", syncTimeOptions);
+    syncTimeOptions();
 
-    // ----- appointments -----
+    document.getElementById("avail-title").parentElement.addEventListener("input", () => {
+      showMessage(document.getElementById("rule-msg"), "");
+    });
+
     function filesCell(a) {
       const toggle = el("button", { type: "button", className: "secondary small", textContent: "Files (" + a.file_count + ")" });
       toggle.setAttribute("aria-expanded", "false");
@@ -156,24 +199,25 @@
 
       const pbox = document.getElementById("pending");
       pbox.replaceChildren();
-      if (pending.length === 0) pbox.append(el("span", { className: "muted", textContent: "No pending requests." }));
+      if (pending.length === 0) pbox.append(el("div", { className: "empty-box", textContent: "No pending requests." }));
       for (const a of pending) {
         const approve = el("button", { type: "button", className: "ok small", textContent: "Approve" });
-        const reject = el("button", { type: "button", className: "danger small", textContent: "Reject" });
+        const reject = el("button", { type: "button", className: "danger-subtle small", textContent: "Reject" });
         approve.setAttribute("aria-label", "Approve request from " + a.student_name);
         reject.setAttribute("aria-label", "Reject request from " + a.student_name);
         approve.onclick = () => decide(a.id, "approved");
         reject.onclick = () => decide(a.id, "rejected");
         pbox.append(el("article", { className: "request" },
-          el("div", { className: "who", textContent: a.student_name }),
-          el("div", { className: "when", textContent: a.appt_date + " \u00B7 " + a.start_time + " - " + a.end_time }),
+          el("div", { className: "request-top" },
+            el("span", { className: "who", textContent: a.student_name }),
+            el("span", { className: "when", textContent: a.appt_date + " \u00B7 " + a.start_time + " - " + a.end_time })),
           el("div", { textContent: "Topic: " + a.topic }),
           el("div", { className: "muted", textContent: a.description || "(no description)" }),
           el("div", { className: "row actions" }, approve, reject)));
       }
 
       const abox = document.getElementById("all");
-      if (list.length === 0) { abox.replaceChildren(el("span", { className: "muted", textContent: "No appointments yet." })); return; }
+      if (list.length === 0) { abox.replaceChildren(el("div", { className: "empty-box", textContent: "No appointments yet." })); return; }
       const rows = list.map(a => {
         const statusCell = el("div", {}, statusBadge(a.status));
         if (a.decision_reason) statusCell.append(el("div", { className: "muted", textContent: a.decision_reason }));
@@ -182,34 +226,54 @@
       renderTable(abox, "All appointments", ["Student", "Date", "Time", "Topic", "Status", "Files"], rows);
     }
 
-    // ----- availability rules -----
     async function loadRules() {
       const box = document.getElementById("rules");
+      const msgBox = document.getElementById("rule-msg");
       const rules = await api("/api/availability-rules");
       box.replaceChildren();
-      if (rules.length === 0) { box.append(el("span", { className: "muted", textContent: "Nothing added yet." })); return; }
+      if (rules.length === 0) { box.append(el("div", { className: "empty-box", textContent: "Nothing added yet." })); return; }
       for (const r of rules) {
-        const del = el("button", { type: "button", className: "danger small", textContent: "Delete" });
+        const del = el("button", { type: "button", className: "danger-subtle small item-action", textContent: "Delete" });
         del.setAttribute("aria-label", "Delete " + DAYS[r.weekday] + " " + r.start_time + " to " + r.end_time);
         del.onclick = async () => {
-          try { await api("/api/availability-rules/" + r.id, { method: "DELETE" }); } catch (e) { alert(e.message); }
-          loadRules();
+          const reason = prompt("Message to send to students (optional):", "");
+          if (reason === null) return;
+          try {
+            await api("/api/availability-rules/" + r.id, { method: "DELETE", json: { reason } });
+            showMessage(msgBox, "Availability removed and students notified.", "success");
+            await Promise.all([loadRules(), loadAppointments()]);
+          } catch (e) {
+            showMessage(msgBox, e.message, "error");
+          }
         };
+        const meta = r.valid_from + " \u2192 " + r.valid_to + (r.location ? " \u00B7 " + r.location : "");
         box.append(el("div", { className: "item" },
-          el("span", { textContent: DAYS[r.weekday] + " " + r.start_time + "-" + r.end_time + " (" + r.valid_from + " to " + r.valid_to + ") " +
-            r.meeting_mode + (r.location ? ", " + r.location : "") }), del));
+          el("div", { className: "item-body" },
+            el("div", { className: "item-head" },
+              el("span", { textContent: DAYS[r.weekday] + " \u00B7 " + r.start_time + "\u2013" + r.end_time }),
+              el("span", { className: "item-chip", textContent: r.meeting_mode })),
+            el("div", { className: "item-meta", textContent: meta })),
+          del));
       }
     }
 
     document.getElementById("add-rule").onclick = async () => {
       const box = document.getElementById("rule-msg");
+      syncTimeOptions();
+      const start = startInput.value;
+      const end = endInput.value;
+      if (startInput.selectedOptions[0].disabled) { showMessage(box, "There are no start times left today. Choose another day.", "error"); return; }
+      if (endInput.selectedOptions[0].disabled) { showMessage(box, "Please choose an end time after the start time.", "error"); return; }
+      if (!validFromInput.value || !validToInput.value) { showMessage(box, "Please select both start and end dates.", "error"); return; }
+      if (validFromInput.value < todayIso || validToInput.value < todayIso) { showMessage(box, "You cannot open availability for a past date.", "error"); return; }
+      if (validToInput.value < validFromInput.value) { showMessage(box, "The end date cannot be before the start date.", "error"); return; }
       try {
         await api("/api/availability-rules", { json: {
           weekday: document.getElementById("weekday").value,
-          start_time: document.getElementById("start").value,
-          end_time: document.getElementById("end").value,
-          valid_from: document.getElementById("valid-from").value,
-          valid_to: document.getElementById("valid-to").value,
+          start_time: start,
+          end_time: end,
+          valid_from: validFromInput.value,
+          valid_to: validToInput.value,
           meeting_mode: document.getElementById("mode").value,
           location: document.getElementById("location").value } });
         showMessage(box, "Availability saved.", "success");
@@ -219,26 +283,46 @@
       }
     };
 
-    // ----- closed dates -----
     async function loadBlocked() {
       const box = document.getElementById("blocked");
-      const list = await api("/api/blocked-dates");
+      const msgBox = document.getElementById("blocked-msg");
+      const today = localToday();
+      const list = (await api("/api/blocked-dates")).filter(b => b.blocked_date >= today);
       box.replaceChildren();
-      if (list.length === 0) { box.append(el("span", { className: "muted", textContent: "No closed dates." })); return; }
+      if (list.length === 0) { box.append(el("div", { className: "empty-box", textContent: "No closed dates." })); return; }
       for (const b of list) {
-        const open = el("button", { type: "button", className: "secondary small", textContent: "Reopen" });
+        const open = el("button", { type: "button", className: "secondary small item-action", textContent: "Reopen" });
         open.setAttribute("aria-label", "Reopen " + b.blocked_date);
-        open.onclick = async () => { await api("/api/blocked-dates/" + b.id, { method: "DELETE" }); loadBlocked(); };
-        box.append(el("div", { className: "item" }, el("span", { textContent: b.blocked_date }), open));
+        open.onclick = async () => {
+          try {
+            await api("/api/blocked-dates/" + b.id, { method: "DELETE" });
+            loadBlocked();
+          } catch (err) {
+            showMessage(msgBox, err.message, "error");
+          }
+        };
+        box.append(el("div", { className: "item" },
+          el("span", { className: "item-head", textContent: b.blocked_date }),
+          open));
       }
     }
 
     document.getElementById("add-blocked").onclick = async () => {
       const box = document.getElementById("blocked-msg");
+      if (!blockedDateInput.value) {
+        showMessage(box, "Please choose the date you want to close.", "error");
+        return;
+      }
+      if (blockedDateInput.value < todayIso) {
+        showMessage(box, "You cannot select a past date.", "error");
+        return;
+      }
+      const reason = prompt("Message to send to students (optional):", "");
+      if (reason === null) return;
       try {
-        await api("/api/blocked-dates", { json: { date: document.getElementById("blocked-date").value } });
-        showMessage(box, "Date closed.", "success");
-        loadBlocked();
+        await api("/api/blocked-dates", { json: { date: blockedDateInput.value, reason } });
+        showMessage(box, "Date closed and students notified.", "success");
+        await Promise.all([loadBlocked(), loadAppointments()]);
       } catch (err) {
         showMessage(box, err.message, "error");
       }

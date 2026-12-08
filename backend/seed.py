@@ -3,14 +3,13 @@ from werkzeug.security import generate_password_hash
 from database import get_db, init_db
 
 DEPARTMENT = "Computer Engineering"
-PASSWORD = "password123"  # demo password for every seeded user
+PASSWORD = "password123"
 
 ADVISORS = [
     ("advisor1@uni.edu", "Advisor 1"),
     ("advisor2@uni.edu", "Advisor 2"),
 ]
 
-# (email, name, index of the assigned advisor in ADVISORS)
 STUDENTS = [
     ("studenta@uni.edu", "Student A", 0),
     ("studentb@uni.edu", "Student B", 0),
